@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Рабочий или фиктивный барьер?</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html,body { width:750px; height:600px; overflow:hidden; background:#ffffff; }
+  body { font-family:'Segoe UI', Arial, sans-serif; color:#2b2b2b; }
+  #app { width:750px; height:600px; display:flex; flex-direction:column; background:#fff; }
+  header { padding:20px 24px 12px; border-bottom:2px solid #2b6cb0; flex-shrink:0; }
+  h1 { font-size:21px; color:#1a365d; }
+  .sub { font-size:13px; color:#666; margin-top:4px; }
+  #progressWrap { padding:10px 24px; border-bottom:1px solid #e2e8f0; flex-shrink:0;
+    display:flex; align-items:center; gap:12px; }
+  #bar { flex:1; height:6px; background:#edf2f7; border-radius:3px; overflow:hidden; }
+  #fill { height:100%; width:0%; background:#2b6cb0; transition:width .4s; }
+  #counter { font-size:12px; color:#4a5568; white-space:nowrap; }
+  main { flex:1; overflow-y:auto; padding:18px 24px; }
+  .roundTitle { font-size:14px; color:#2b6cb0; font-weight:600; margin-bottom:4px; }
+  .roundQ { font-size:16px; font-weight:600; margin-bottom:14px; }
+  .card { border:1px solid #cbd5e0; border-radius:8px; padding:14px 16px; margin-bottom:10px; cursor:pointer;
+    transition:border-color .2s; }
+  .card:hover { border-color:#2b6cb0; }
+  .card.selA { border:2px solid #2b6cb0; background:#f0f6ff; }
+  .card.selB { border:2px solid #2b6cb0; background:#f0f6ff; }
+  .card.selC { border:2px solid #2b6cb0; background:#f0f6ff; }
+  .card .lbl { font-size:12px; font-weight:700; color:#2b6cb0; letter-spacing:.5px; margin-bottom:4px; }
+  .card .txt { font-size:14px; line-height:1.45; }
+  .card .src { font-size:11px; color:#8a94a6; margin-top:6px; font-style:italic; }
+  .voteBtn { display:block; width:100%; padding:11px; margin-top:14px; background:#2b6cb0; color:#fff;
+    border:none; border-radius:6px; font-size:15px; font-weight:600; cursor:pointer; }
+  .voteBtn:disabled { background:#a0aec0; cursor:not-allowed; }
+  .verdict { margin-top:16px; border-radius:8px; padding:14px 16px; font-size:14px; line-height:1.5; }
+  .verdict.ok { border:2px solid #38a169; background:#f0fff4; }
+  .verdict.bad { border:2px solid #e53e3e; background:#fff5f5; }
+  .verdict .vh { font-weight:700; margin-bottom:6px; }
+  .verdict.ok .vh { color:#276749; }
+  .verdict.bad .vh { color:#9b2c2c; }
+  .nav { display:flex; align-items:center; gap:10px; padding:12px 24px; border-top:1px solid #e2e8f0; flex-shrink:0; }
+  .nav button { flex:1; padding:10px; border-radius:6px; font-size:14px; font-weight:600; cursor:pointer;
+    border:1px solid #cbd5e0; background:#fff; color:#2b6cb0; }
+  .nav button.primary { background:#2b6cb0; color:#fff; border-color:#2b6cb0; }
+  .nav button:disabled { color:#a0aec0; border-color:#e2e8f0; background:#f7fafc; cursor:not-allowed; }
+  .dots { display:flex; gap:8px; }
+  .dot { width:12px; height:12px; border-radius:50%; border:2px solid #cbd5e0; background:#fff; cursor:pointer; }
+  .dot.done-ok { background:#38a169; border-color:#38a169; }
+  .dot.done-bad { background:#e53e3e; border-color:#e53e3e; }
+  .dot.current { border-color:#2b6cb0; }
+  .signs { margin-top:10px; }
+  .signs li { font-size:13px; margin-bottom:6px; margin-left:18px; }
+  .finalScore { font-size:18px; font-weight:700; margin-bottom:12px; }
+  .hook { margin-top:14px; padding:14px 16px; border:2px solid #2b6cb0; border-radius:8px; background:#f0f6ff;
+    font-size:14px; line-height:1.5; }
+  footer { padding:8px 24px; border-top:1px solid #e2e8f0; font-size:11px; color:#8a94a6; flex-shrink:0;
+    text-align:center; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>⚖️ Рабочий или фиктивный барьер?</h1>
+    <div class="sub">Три записи из реестра. Одна из них — защита, две — надежда.</div>
+  </header>
+  <div id="progressWrap">
+    <div id="bar"><div id="fill"></div></div>
+    <div id="counter">Раунд 1 из 3</div>
+  </div>
+  <main id="main"></main>
+  <div class="nav">
+    <button id="prevBtn" onclick="prev()" disabled>← Назад</button>
+    <div class="dots" id="dots"></div>
+    <button id="nextBtn" onclick="next()" disabled>Далее →</button>
+  </div>
+<script>
+const rounds = [
+  {
+    q: "Какая запись говорит вам что-то о реальной защите?",
+    options: [
+      { key:"A", label:"ЗАПИСЬ А", txt:"«Обеспечен контроль состояния оборудования насосной установки»", src:"Реестр рисков, раздел «Меры по снижению риска»" },
+      { key:"B", label:"ЗАПИСЬ Б", txt:"«Ревизия насоса Н-1 по графику: ответственный — механик цеха, периодичность — раз в 3 месяца, критерий — акт с результатами вибродиагностики»", src:"Реестр рисков, раздел «Меры по снижению риска»" }
+    ],
+    correct:"B",
+    ok:"Верно. Запись Б отвечает на пять вопросов: ЧТО проверяем (насос Н-1), КТО отвечает (механик цеха), КОГДА (раз в 3 месяца) и КАК поймём, что проверено (акт вибродиагностики). По такой записи можно прийти на объект и проверить барьер руками.",
+    fail:"Присмотритесь к записи А: «обеспечен контроль». Кем? Когда? Как поймём, что контроль состоялся? В этой фразе нет ни одного проверяемого элемента — и именно поэтому она звучит благополучно в любом отчёте. Какая из двух записей позволяет прийти на объект и проверить барьер?"
+  },
+  {
+    q: "А теперь вторая пара. Что скажет вам что-то о реальной защите?",
+    options: [
+      { key:"A", label:"ЗАПИСЬ А", txt:"«Персонал проинструктирован о действиях при загазованности»", src:"Реестр рисков, раздел «Организационные меры»" },
+      { key:"B", label:"ЗАПИСЬ Б", txt:"«Газоанализатор в насосном отсеке: уставка 20% НКПР, при срабатывании — автоматическая остановка насоса и закрытие отсечного клапана, проверка — ежемесячно по чек-листу с подписью»", src:"Реестр рисков, раздел «Инженерные меры»" }
+    ],
+    correct:"B",
+    ok:"Верно. Запись Б — инженерный барьер: он срабатывает сам, без человека, у него есть уставка, автоматическое действие и график проверки с фиксацией. Запись А зависит от памяти, настроения и смены персонала — и «персонал проинструктирован» не отвечает на вопрос «когда именно и по какому критерию».",
+    fail:"В записи А нет ни уставки, ни действия, ни критерия проверки — «проинструктирован» можно написать в любом отчёте, не вставая с кресла. Запись Б описывает барьер, который сработает даже ночью, без людей: уставка, автоматика, регулярная проверка. Что выбрали?"
+  },
+  {
+    q: "Третья пара — и здесь сюрприз. Что скажет вам что-то о реальной защите?",
+    options: [
+      { key:"A", label:"ЗАПИСЬ А", txt:"«Система противопожарной защиты соответствует предъявляемым требованиям»", src:"Реестр рисков, раздел «Меры по снижению риска»" },
+      { key:"B", label:"ЗАПИСЬ Б", txt:"«По вопросу поддержания исправности системы ПЗЗ регулярно проводятся необходимые работы»", src:"Реестр рисков, раздел «Меры по снижению риска»" },
+      { key:"C", label:"ОБЕ ФИКТИВНЫЕ", txt:"Ни одна запись не позволяет проверить барьер", src:"" }
+    ],
+    correct:"C",
+    ok:"Именно. Обе записи — маскировка: «соответствует требованиям» и «проводятся необходимые работы» не отвечают ни на один проверяющий вопрос. Третий вариант существовал не для галочки: иногда целая строка реестра — это не выбор между А и Б, а отсутствие барьера, задекорированное под защиту.",
+    fail:"Подсказка: попробуйте задать любой из записей проверяющие вопросы — что именно, кто, когда, по какому критерию. Ни одна из записей на них не отвечает… Возможно, стоит рассмотреть и третий вариант ответа."
+  }
+];
+
+let cur = 0, sel = [], answered = [], score = 0;
+
+function init() {
+  sel = [null, null, null];
+  answered = [false, false, false];
+  cur = 0; score = 0;
+  render();
+}
+
+function render() {
+  const main = document.getElementById("main");
+  const r = rounds[cur];
+  let h = `<div class="roundTitle">Раунд ${cur+1} из 3</div>`;
+  h += `<div class="roundQ">${r.q}</div>`;
+  r.options.forEach(o => {
+    const cls = sel[cur] === o.key ? "card sel" + o.key : "card";
+    h += `<div class="${cls}" onclick="vote('${o.key}')">
+      <div class="lbl">${o.label}</div><div class="txt">${o.txt}</div>
+      ${o.src ? `<div class="src">${o.src}</div>` : ""}</div>`;
+  });
+  if (!answered[cur]) {
+    h += `<button class="voteBtn" id="voteBtn" onclick="submitVote()" ${sel[cur] ? "" : "disabled"}>Голосовать</button>`;
+  } else {
+    const correct = r.correct === sel[cur];
+    h += `<div class="verdict ${correct ? "ok" : "bad"}">
+      <div class="vh">${correct ? "✔ Верно" : "✘ Не тот выбор"}</div>
+      <div>${correct ? r.ok : r.fail}</div>
+      <div class="src" style="margin-top:8px;">Эталонный ответ: запись ${r.correct === "C" ? "«обе фиктитвные»" : r.correct}</div>
+    </div>`;
+  }
+  main.innerHTML = h;
+  main.scrollTop = 0;
+  // progress
+  const done = answered.filter(Boolean).length;
+  document.getElementById("fill").style.width = (done / 3 * 100) + "%";
+  document.getElementById("counter").textContent = `Раунд ${cur+1} из 3 · проверено ${done}`;
+  // dots
+  const dots = document.getElementById("dots");
+  dots.innerHTML = "";
+  rounds.forEach((_, i) => {
+    const d = document.createElement("div");
+    d.className = "dot";
+    if (answered[i]) {
+      const ok = rounds[i].correct === sel[i];
+      d.className += ok ? " done-ok" : " done-bad";
+    }
+    if (i === cur) d.className += " current";
+    d.onclick = () => { cur = i; render(); };
+    dots.appendChild(d);
+  });
+  // buttons
+  document.getElementById("prevBtn").disabled = cur === 0;
+  const next = document.getElementById("nextBtn");
+  if (answered[cur]) {
+    if (cur < 2) { next.textContent = "Далее →"; next.disabled = false; next.classList.add("primary"); }
+    else { next.textContent = "Итоги →"; next.disabled = false; next.classList.add("primary"); }
+  } else {
+    next.textContent = "Далее →";
+    next.disabled = true;
+    next.classList.remove("primary");
+  }
+}
+
+function vote(k) { sel[cur] = k; render(); }
+
+function submitVote() {
+  if (sel[cur]) { answered[cur] = true; render(); }
+}
+
+function prev() { if (cur > 0) { cur--; render(); } }
+
+function next() {
+  if (!answered[cur]) return;
+  if (cur < 2) { cur++; render(); } else { showFinal(); }
+}
+
+function showFinal() {
+  const main = document.getElementById("main");
+  score = rounds.reduce((s, r, i) => s + (answered[i] && r.correct === sel[i] ? 1 : 0), 0);
+  let h = `<div class="finalScore">Ваш результат: ${score} из 3</div>`;
+  h += `<div style="font-size:14px; line-height:1.55; margin-bottom:10px;">
+    Поздравляем — вы только что применили главный навык всего курса: задать записи пять проверяющих вопросов
+    и понять, барьер это или благозвучная фраза.</div>`;
+  h += `<div style="font-size:15px; font-weight:700; margin:14px 0 6px;">Пять признаков живой записи:</div>`;
+  h += `<ul class="signs">
+    <li><b>Объект</b> — названо конкретное оборудование, а не «оборудование вообще»;</li>
+    <li><b>Действие</b> — что именно делается, глаголом, а не существительным;</li>
+    <li><b>Ответственный</b> — кто конкретно, не «персонал» и не «ответственные лица»;</li>
+    <li><b>Периодичность</b> — когда и как часто;</li>
+    <li><b>Критерий-доказательство</b> — по чему видно, что мера выполнена: акт, подпись, показание, чек-лист.</li>
+  </ul>`;
+  h += `<div class="hook">Если вы узнали свои записи — это и есть навык, который вы прокачаете
+    на четвёртом уроке курса. Сколько таких строк в вашем реестре — стоит проверить уже сегодня.</div>`;
+  h += `<button class="voteBtn" onclick="init()">Пройти заново</button>`;
+  main.innerHTML = h;
+  main.scrollTop = 0;
+  document.getElementById("fill").style.width = "100%";
+  document.getElementById("counter").textContent = "Завершено · проверено 3";
+  document.getElementById("dots").innerHTML = "";
+  document.getElementById("prevBtn").disabled = true;
+  const nb = document.getElementById("nextBtn");
+  nb.disabled = true; nb.classList.remove("primary");
+}
+
+init();
+</script>
+</body>
+</html>
