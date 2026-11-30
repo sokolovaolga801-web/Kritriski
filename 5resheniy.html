@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Цепочка анализа риска</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:'Segoe UI',system-ui,-apple-system,Roboto,sans-serif;
+    background:#ffffff;
+    display:flex;align-items:center;justify-content:center;
+    padding:20px;
+  }
+
+  /* ---------- виджет 650 × 250, белый фон ---------- */
+  .widget{
+    width:650px;height:250px;
+    background:#ffffff;
+    border-radius:14px;
+    padding:12px 16px;
+    display:flex;flex-direction:column;gap:9px;
+    overflow:hidden;
+  }
+
+  /* ---------- цепочка ---------- */
+  .nodes{
+    display:flex;gap:6px;flex:0 0 auto;
+  }
+  .node{
+    flex:1;
+    background:#eaf1fb;
+    color:#1a5fb4;
+    border:none;outline:none;
+    border-radius:9px;
+    padding:6px 3px 5px;
+    font-family:inherit;
+    font-size:10.5px;font-weight:600;line-height:1.15;
+    cursor:pointer;
+    display:flex;flex-direction:column;align-items:center;gap:2px;
+    transition:background .2s,color .2s;
+    text-align:center;
+  }
+  .node .num{
+    font-size:14px;font-weight:800;line-height:1;
+  }
+  .node:hover{background:#d6e4f7}
+  .node.active{background:#1a73e8;color:#ffffff}
+
+  /* ---------- панель описания ---------- */
+  .desc{
+    flex:1;min-height:0;
+    background:#f4f8fe;
+    border-radius:10px;
+    padding:11px 13px;
+    overflow-y:auto;
+    color:#26384f;
+    font-size:11.5px;line-height:1.45;
+  }
+  .desc::-webkit-scrollbar{width:5px}
+  .desc::-webkit-scrollbar-thumb{background:#c9dcf5;border-radius:3px}
+
+  .panel{display:none}
+  .panel.active{display:block}
+
+  .desc h3{
+    font-size:12.5px;font-weight:700;color:#1a5fb4;
+    margin-bottom:6px;line-height:1.25;
+  }
+  .desc p{margin-bottom:5px}
+  .desc p:last-child{margin-bottom:0}
+  .desc b{color:#0d3a73}
+
+  .hl{
+    background:#e3eefd;
+    color:#10417c;
+    padding:6px 9px;
+    border-radius:7px;
+    margin:6px 0;
+    font-weight:600;
+    font-size:11px;
+    line-height:1.4;
+  }
+  .hl.soft{
+    background:#ffffff;
+    color:#4a6a92;
+    font-weight:500;
+  }
+  .tag{
+    display:inline-block;
+    font-size:9.5px;font-weight:800;letter-spacing:.5px;
+    text-transform:uppercase;
+    color:#1a73e8;
+    margin-right:5px;
+  }
+  .tag.muted{color:#8aa4c4}
+
+  .lvl{
+    display:flex;gap:4px;flex-wrap:wrap;margin:5px 0;
+  }
+  .lvl span{
+    background:#ffffff;color:#10417c;
+    border-radius:5px;
+    padding:2px 7px;
+    font-size:10px;font-weight:600;
+  }
+  .lvl span.on{background:#1a73e8;color:#fff}
+</style>
+</head>
+<body>
+
+<div class="widget">
+
+  <!-- цепочка -->
+  <div class="nodes">
+    <button class="node active" data-step="0"><span class="num">1</span>Звено цепочки</button>
+    <button class="node" data-step="1"><span class="num">2</span>Тип барьера</button>
+    <button class="node" data-step="2"><span class="num">3</span>Действие</button>
+    <button class="node" data-step="3"><span class="num">4</span>Критерий</button>
+    <button class="node" data-step="4"><span class="num">5</span>Остаточный риск</button>
+  </div>
+
+  <!-- описание -->
+  <div class="desc" id="desc">
+
+    <div class="panel active" data-panel="0">
+      <h3>1. Определите звено цепочки</h3>
+      <p>Возьмите сценарий и разберите его: где возникает отклонение, как развивается, чем заканчивается.</p>
+      <div class="hl">На каком этапе дешевле и надёжнее всего его остановить?</div>
+      <p>Остановка на раннем этапе — всегда выгоднее: <b>дешевле и надёжнее</b>, чем на позднем.</p>
+    </div>
+
+    <div class="panel" data-panel="1">
+      <h3>2. Выберите тип барьера по иерархии</h3>
+      <p>Спросите: <b>могу ли я устранить опасность?</b> Не могу — спускаюсь вниз по списку.</p>
+      <div class="lvl">
+        <span class="on">Устранение</span>
+        <span>Предотвращение</span>
+        <span>Защита</span>
+        <span>Смягчение</span>
+      </div>
+      <div class="hl">Фиксируйте, какой уровень выбрали. От этого зависит, что мера делает с частотой, а что с тяжестью.</div>
+    </div>
+
+    <div class="panel" data-panel="2">
+      <h3>3. Сформулируйте конкретное действие</h3>
+      <div class="hl"><span class="tag">Мера</span>«Установить дублирующий датчик температуры TT-110 с выводом сигнала в операторную»</div>
+      <div class="hl soft"><span class="tag muted">Декларация</span>«Усилить контроль за параметром» — по ней нельзя ни выполнить работу, ни проверить выполнение.</div>
+    </div>
+
+    <div class="panel" data-panel="3">
+      <h3>4. Задайте критерий и атрибуты</h3>
+      <p>Срок, ответственный по роли, измеримый критерий, ожидаемый остаточный риск.</p>
+      <div class="hl">Критерий отвечает на один вопрос: как я пойму, что мера работает?</div>
+    </div>
+
+    <div class="panel" data-panel="4">
+      <h3>5. Оцените остаточный риск</h3>
+      <p>Снова ставьте точку на матрице — уже с учётом нового барьера.</p>
+      <div class="hl">Точка сдвинулась в более низкую категорию — мера работает.</div>
+      <div class="hl soft">Не сдвинулась — мера не работает, ищите дополнительный барьер.</div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  const nodes  = document.querySelectorAll('.node');
+  const panels = document.querySelectorAll('.panel');
+
+  nodes.forEach(node => {
+    node.addEventListener('click', () => {
+      const idx = node.dataset.step;
+
+      nodes.forEach(n => n.classList.remove('active'));
+      panels.forEach(p => p.classList.remove('active'));
+
+      node.classList.add('active');
+      document.querySelector('.panel[data-panel="' + idx + '"]').classList.add('active');
+      document.getElementById('desc').scrollTop = 0;
+    });
+  });
+</script>
+</body>
+</html>
